@@ -5,6 +5,17 @@ namespace ChargeTray;
 // Never accept unknown status or malformed checksums as a battery level.
 internal static class RedragonPowerPacket {
     internal const int Length = 17;
+    // Match exact receiver IDs; suffix must start after the complete PID.
+    internal static bool MatchesReceiverPath(string path) {
+        const string prefix = @"\\?\hid#vid_25a7&pid_";
+        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            path.Length <= prefix.Length + 4) return false;
+        string pid = path.Substring(prefix.Length, 4);
+        return (pid.Equals("fa07", StringComparison.OrdinalIgnoreCase) ||
+                pid.Equals("fa08", StringComparison.OrdinalIgnoreCase)) &&
+               path[prefix.Length + 4] is '&' or '#';
+    }
+
     internal static byte[] Query() {
         var frame = new byte[Length];
         frame[0] = 0x08;
