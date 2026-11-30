@@ -130,9 +130,9 @@ Verify(DeviceCatalog.TryGet("1D57:FA60", out var profileF) &&
     profileF.Name.Contains("1D57:FA60"), "Generic dongle does not assume ARDOR brand");
 Verify(!DeviceCatalog.TryGet("FFFF:9999", out _), "Unknown VID/PID has no invented known model");
 Verify(DeviceCatalog.TryGet("0C45:FDFD", out var generic24G) &&
-    DeviceCatalog.Type(generic24G, DeviceType.Keyboard) == DeviceType.Mouse &&
-    !generic24G.Name.Contains("AJAZZ", StringComparison.OrdinalIgnoreCase),
-    "0C45:FDFD receiver remains generic and classifies as mouse without inventing its brand");
+    DeviceCatalog.Type(generic24G, DeviceType.Mouse) == DeviceType.Keyboard &&
+    !generic24G.Name.Contains("AK820", StringComparison.OrdinalIgnoreCase),
+    "0C45:FDFD SONiX receiver is keyboard-class with no assumed exact model");
 Verify(DeviceCatalog.TryGet("363C:ED00", out var ajazz24G) &&
     DeviceCatalog.Type(ajazz24G, DeviceType.Keyboard) == DeviceType.Mouse &&
     ajazz24G.Name.Contains("AJAZZ", StringComparison.OrdinalIgnoreCase),
