@@ -47,7 +47,8 @@ internal sealed class SonixBatteryReader {
     private static async Task<(int? Percent, string Detail)> Query(string[] paths) {
         foreach (var path in paths.Take(12)) {
             using var metadata = RazerReceiver.Open(path, 0);
-            if (RazerReceiver.GetCaps(metadata) is not { Page: 0xFF60, Usage: 0x0061, Input: 33, Output: 33 } caps)
+            if (RazerReceiver.GetCaps(metadata) is not RazerReceiver.Caps caps ||
+                caps.Page != 0xFF60 || caps.Usage != 0x0061 || caps.Input != 33 || caps.Output != 33)
                 continue;
             using var handle = RazerReceiver.Open(path, 0xc0000000, overlapped: true);
             if (handle.IsInvalid) return (null, "FF60 найден, доступ к чтению/записи закрыт");
