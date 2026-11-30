@@ -10,7 +10,8 @@ internal static class CommunityDevices {
         // Windows frequently exposes a single 2.4 GHz mouse receiver as both
         // Keyboard and Mouse. A stale user profile must not reintroduce the
         // incorrect role for hardware known to be a mouse.
-        if (input.Hardware.Equals("25A7:FA07", StringComparison.OrdinalIgnoreCase) ||
+        if (input.Hardware.Equals("363C:ED00", StringComparison.OrdinalIgnoreCase) ||
+            input.Hardware.Equals("25A7:FA07", StringComparison.OrdinalIgnoreCase) ||
             input.Hardware.Equals("25A7:FA08", StringComparison.OrdinalIgnoreCase) ||
             input.Hardware.Equals("1D57:FA60", StringComparison.OrdinalIgnoreCase))
             return DeviceType.Mouse;
