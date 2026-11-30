@@ -20,6 +20,7 @@ sealed class BatteryReader : IDisposable {
     private bool _aulaWasConnected;
     private readonly XentaReceiver _xenta = new();
     private readonly RedragonPowerReader _redragon = new();
+    private readonly SonixBatteryReader _sonix = new();
     internal bool RetryAulaSoon => _aula.RetrySoon;
     private readonly Dictionary<string, (DateTime Next, int? Value, string? Model)> _ble = new();
     private static readonly SemaphoreSlim RadioReads = new(3);
@@ -46,6 +47,7 @@ sealed class BatteryReader : IDisposable {
         var aulaTask = _aula.Read(force, hid.Any(AulaF108.IsKnownInput));
         var xentaTask = _xenta.Read(force);
         var redragonTask = _redragon.Read(force);
+        var sonixTask = _sonix.Read(force);
         var classic = BluetoothDevices(false, force);
         var ble = BluetoothDevices(true, force);
         await Task.WhenAll(classic, ble);
@@ -91,6 +93,9 @@ sealed class BatteryReader : IDisposable {
         HardwareDiagnostics = hid.Select(x => x.Diagnostic).Distinct().ToArray();
         var xenta = await xentaTask;
         var redragon = await redragonTask;
+        var sonix = await sonixTask;
+        if (sonix.Found) HardwareDiagnostics = [..HardwareDiagnostics,
+            "SONiX 2.4 ГГц | 0C45:FDFD | " + sonix.Detail];
         if (redragon.Found)
             HardwareDiagnostics = [..HardwareDiagnostics,
                 "Redragon / Areson 25A7:FA07/FA08 | " + redragon.Detail];
@@ -98,7 +103,13 @@ sealed class BatteryReader : IDisposable {
         var reserved = razerIds.Concat(aula.Receiver ? new[] { AulaF108.Id } : Array.Empty<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (xenta.Found) reserved.Add("1D57:FA60");
         if (redragon.Found) { reserved.Add("25A7:FA07"); reserved.Add("25A7:FA08"); }
+        if (sonix.Found) reserved.Add("0C45:FDFD");
         connected.AddRange(CommunityDevices.Identify(hid, reserved));
+        if (sonix.Found)
+            connected.Add(new("sonix:0c45:fdfd", "SONiX 2.4G Keyboard Receiver (0C45:FDFD)",
+                DeviceType.Keyboard,
+                sonix.Percent.HasValue ? "Донгл 2,4 ГГц · SONiX FF60" : "Ресивер найден · заряд пока недоступен",
+                sonix.Percent, Detail: sonix.Detail));
         if (xenta.Found) connected.Add(new("xenta:1d57:fa60", "Беспроводная мышь (1D57:FA60)", DeviceType.Mouse,
             xenta.Level.HasValue ? "Донгл 2,4 ГГц" : "Донгл найден · нет подтверждённого заряда", xenta.Level));
         if (redragon.Found)
