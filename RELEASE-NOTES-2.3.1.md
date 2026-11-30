@@ -1,21 +1,28 @@
-# ChargeTray 2.3.1 Preview — AJAZZ / 2.4G HID recognition
+# ChargeTray 2.3.1 Preview — HID receivers & SONiX battery
 
-## Changes
-- Recognize composite USB/HID receiver `363C:ED00` as **AJAZZ 2.4G Wireless Receiver**, with mouse as the display role even when Windows reports additional keyboard collections.
-- Recognize `0C45:FDFD` conservatively as a **generic 2.4G Wireless Receiver**, not as a claimed specific product model.
-- Preserve one device card per VID:PID instead of one card per HID collection.
-- Add regression tests for the two IDs and keyboard/mouse ambiguity.
-- Build an x64 self-contained ZIP using the existing Windows CI job.
+## Fixed
+- `0C45:FDFD` is now identified conservatively as a **SONiX 2.4G keyboard-family receiver**, not a mouse. It can correspond to AJAZZ AK820 Pro and other keyboard variants; VID:PID alone does not prove an exact product.
+- `363C:ED00` recognized as AJAZZ 2.4G mouse-family receiver. Its specific power protocol remains unconfirmed and is not guessed.
+- A single card per detected receiver, without showing each HID collection as a separate device.
+- A scoped SONiX `20 01` battery read for `0C45:FDFD` only when the interface has FF60:0061, input=33 and output=33. Reuses strict checksum-validated SONiX frame decoding, rejects echoed/invalid/zero packets, and reports timeouts safely.
+- Unknown charging flags for SONiX/AULA are **never** treated as confirmed charging.
+- Adds tests for model classification and SONiX packet validation, plus Windows x64 single-file CI ZIP.
 
-## Battery limitation
-The user report lists FF60:0061, FF59:0061, FFFF:0001 and FFA0/FFDF/FFAA vendor-specific HID collections but **no confirmed battery response**. Sizes and usage pages alone do not prove a battery format. This update intentionally leaves the battery reading as **Нет данных** until a model-specific, verified, safe reader is available. It does **not** send speculative output or feature reports.
+## Critical limits
+- A valid SONiX reply is expected on some AK820-series 2.4G dongles, but the user's exact device and firmware have not been tested with ChargeTray.
+- `363C:ED00` AJAZZ AJ200P series exposes vendor pages FFA0, FFDF, FFAA and FFB1, which differ from the documented AJ-series FFFF control protocol. Do not send unverified FEATURE/OUTPUT commands to this device; status stays **Нет данных** unless Windows provides a verified reading.
+- AULA F108 Pro USB cable detection does not prove charging. Charging from a wall outlet cannot be seen over the PC USB bus. The application marks percentage-rise inference as approximate, not a confirmed status.
 
-## Test checklist on Windows
-1. Exit the old ChargeTray process and run the 2.3.1 preview from a separate extracted folder.
-2. Connect `0C45:FDFD` and `363C:ED00` and verify their names and Mouse glyphs.
-3. Disconnect/reconnect each receiver and verify there is one card per dongle, with no transient phantom percentages.
-4. Switch themes and open Device Hub/Island, confirm no clipping and correct colors.
-5. Check the extended diagnostic report; battery is shown as unavailable unless a verified source (such as Windows Bluetooth battery service) reports it.
-6. Confirm other known devices (AULA, Razer, Redragon) still work.
+## Windows verification
+1. Exit old ChargeTray. Extract the full 2.3.1 ZIP to a new folder.
+2. Confirm `0C45:FDFD` appears once with a keyboard icon, `363C:ED00` once with a mouse icon.
+3. Wake devices, press Refresh, inspect the developer report.
+4. For `0C45:FDFD`, compare a returned percentage (if any) to OEM software. If no valid response arrives, it must stay **Нет данных**.
+5. For AULA, compare USB from PC, unplugged, and power-bank/wall charging; only USB data detection is reliable without a charging flag.
+6. Re-test Razer, Redragon, Xenta, tray, light/dark/RGB, and notifications.
 
-This is a **preview**, not hardware-verified support for these battery protocols.
+## External protocol references
+- https://github.com/ZGMFX01A/Wireless-Device-Battery-Monitor
+- https://github.com/Aiacos/ajazz-control-center/blob/develop/docs/protocols/mouse/aj_series.md
+
+Preview only — real-device verification is still required.
