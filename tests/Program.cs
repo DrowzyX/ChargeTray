@@ -59,6 +59,12 @@ Verify(AulaBatteryPacket.Percent(capture) == 100, "Exact AULA capture from the W
 Verify(AulaBatteryPacket.Percent(capture.AsSpan(1)) == 100, "AULA response without prepended report ID");
 Verify(AulaBatteryPacket.Percent(capture.AsSpan(0, 32)) is null, "AULA truncated response is rejected");
 Verify(AulaBatteryPacket.IsBatteryFrame(aula) && AulaBatteryPacket.Percent(aula) is null, "AULA echoed request is not a reading");
+// SONiX 0C45:FDFD uses the same validated 20 01 packet family on FF60:0061;
+// the reader additionally gates on VID/PID and exact HID report sizes.
+Verify(AulaBatteryPacket.Query(33).Length == 33 && AulaBatteryPacket.Query(33)[32] == 0x21,
+    "SONiX 33-byte 20 01 request contains checksum");
+Verify(AulaBatteryPacket.Percent(new byte[33]) is null,
+    "An all-zero SONiX HID report cannot become a battery percentage");
 capture[4] = 60; capture[32] = 0x5d;
 Verify(AulaBatteryPacket.Percent(capture) == 60, "AULA 60% comes from the charge field");
 Verify(AulaBatteryPacket.StatusFingerprint(capture)?.Contains("AULA status[4..11]=0000000000000000") == true,
