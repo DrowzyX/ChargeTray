@@ -31,7 +31,7 @@ internal sealed class RedragonPowerReader {
                 _inFlight = null;
                 // The worker might have queried a receiver that was unplugged while
                 // the HID driver was blocked. Never assign its result to a new device.
-                var currentlyPresent = RazerReceiver.PresentInterfaces(MatchesReceiverPath);
+                var currentlyPresent = RazerReceiver.PresentInterfaces(RedragonPowerPacket.MatchesReceiverPath);
                 if (!_paths.SequenceEqual(currentlyPresent, StringComparer.OrdinalIgnoreCase)) {
                     _paths = currentlyPresent;
                     _last = new(null, false, "ресивер изменился; ожидается повторный опрос");
