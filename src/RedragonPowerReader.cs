@@ -90,9 +90,10 @@ internal sealed class RedragonPowerReader {
             Task<int> pendingRead = stream.ReadAsync(data.AsMemory(), timeout.Token).AsTask();
             var request = RedragonPowerPacket.Query();
             if (!HidD_SetFeature(featureHandle, request, (uint)request.Length)) {
+                int error = Marshal.GetLastPInvokeError();
                 timeout.Cancel();
                 try { await pendingRead.ConfigureAwait(false); } catch (OperationCanceledException) { }
-                return new(null, false, "GetPower не принят драйвером (" + Marshal.GetLastPInvokeError() + ")");
+                return new(null, false, "GetPower не принят драйвером (" + error + ")");
             }
             // Ignore unrelated HID reports, but never turn them into battery values.
             while (!timeout.IsCancellationRequested) {
