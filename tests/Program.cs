@@ -254,6 +254,13 @@ Verify(DeviceCatalog.TryGet("25A7:FA07", out var stormProfile) &&
     "25A7:FA07 is a mouse even when Windows reports a Keyboard HID role");
 Verify(stormProfile.Name.Contains("Redragon", StringComparison.OrdinalIgnoreCase),
     "25A7:FA07 identifies Redragon family and remains unambiguous in diagnostics");
+Verify(RedragonPowerReader.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa07&mi_01#receiver") &&
+    RedragonPowerReader.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa08&mi_01#receiver"),
+    "Redragon receiver matcher accepts both supported hardware IDs");
+Verify(!RedragonPowerReader.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa070&mi_01#receiver") &&
+    !RedragonPowerReader.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa09&mi_01#receiver") &&
+    !RedragonPowerReader.MatchesReceiverPath(@"\\?\hid#vid_1532&pid_fa07&mi_01#receiver"),
+    "Redragon matcher rejects lookalike or unrelated receivers");
 // Redragon 25A7:FA07 - authenticated GetPower; never fabricate the OEM percentage.
 Verify(Convert.ToHexString(RedragonPowerPacket.Query()) ==
     "0804000000000000000000000000000049", "GetPower request has known safe command and checksum");
