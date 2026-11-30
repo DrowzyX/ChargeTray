@@ -12,10 +12,9 @@ internal sealed class RedragonPowerReader {
     private DateTime _next;
     private Reading _last = new(null, false, "ожидание ответа");
     private sealed record Reading(int? Percent, bool Charging, string Detail);
+
     internal async Task<(bool Found, int? Percent, bool Charging, string Detail)> Read(bool force) {
-        string[] paths = RazerReceiver.PresentInterfaces(p =>
-            p.StartsWith(@"\\?\hid#vid_25a7&pid_fa07", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith(@"\\?\hid#vid_25a7&pid_fa08", StringComparison.OrdinalIgnoreCase));
+        string[] paths = RazerReceiver.PresentInterfaces(RedragonPowerPacket.MatchesReceiverPath);
         if (!_paths.SequenceEqual(paths, StringComparer.OrdinalIgnoreCase)) {
             _paths = paths;
             _last = new(null, false, "ожидание отчёта от ресивера");
@@ -27,8 +26,18 @@ internal sealed class RedragonPowerReader {
         }
         if (_inFlight is not null) {
             try {
-                var response = await _inFlight.WaitAsync(TimeSpan.FromSeconds(2));
+                var pending = _inFlight;
+                var response = await pending.WaitAsync(TimeSpan.FromSeconds(2));
                 _inFlight = null;
+                // The worker might have queried a receiver that was unplugged while
+                // the HID driver was blocked. Never assign its result to a new device.
+                var currentlyPresent = RazerReceiver.PresentInterfaces(RedragonPowerPacket.MatchesReceiverPath);
+                if (!_paths.SequenceEqual(currentlyPresent, StringComparer.OrdinalIgnoreCase)) {
+                    _paths = currentlyPresent;
+                    _last = new(null, false, "ресивер изменился; ожидается повторный опрос");
+                    _next = DateTime.MinValue;
+                    return (currentlyPresent.Length > 0, null, false, _last.Detail);
+                }
                 _last = response;
                 _next = DateTime.UtcNow.AddSeconds(response.Percent.HasValue ? 45 : 25);
             } catch (TimeoutException) {
@@ -64,21 +73,26 @@ internal sealed class RedragonPowerReader {
             using var featureHandle = RazerReceiver.Open(featurePath, 0xC0000000);
             if (featureHandle.IsInvalid)
                 return new(null, false, "нет доступа к FF02 Feature");
-            var request = RedragonPowerPacket.Query();
-            if (!HidD_SetFeature(featureHandle, request, (uint)request.Length))
-                return new(null, false, "GetPower не принят драйвером (" + Marshal.GetLastPInvokeError() + ")");
             using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(1100));
             byte[] data = new byte[17];
+            // Arm the asynchronous read before sending GetPower: the device can
+            // reply immediately and an input report must not be missed.
+            Task<int> pendingRead = stream.ReadAsync(data.AsMemory(), timeout.Token).AsTask();
+            var request = RedragonPowerPacket.Query();
+            if (!HidD_SetFeature(featureHandle, request, (uint)request.Length)) {
+                int error = Marshal.GetLastPInvokeError();
+                timeout.Cancel();
+                try { await pendingRead.ConfigureAwait(false); } catch (OperationCanceledException) { }
+                return new(null, false, "GetPower не принят драйвером (" + error + ")");
+            }
+            // Ignore unrelated HID reports, but never turn them into battery values.
             while (!timeout.IsCancellationRequested) {
-                int count = 0;
-                while (count < data.Length) {
-                    int got = await stream.ReadAsync(data.AsMemory(count), timeout.Token).ConfigureAwait(false);
-                    if (got <= 0) return new(null, false, "HID Input поток закрыт");
-                    count += got;
-                }
-                if (RedragonPowerPacket.Decode(data) is { } power)
+                int count = await pendingRead.ConfigureAwait(false);
+                if (count <= 0) return new(null, false, "HID Input поток закрыт");
+                if (count == data.Length && RedragonPowerPacket.Decode(data) is { } power)
                     return new(power.Percent, power.Charging,
                         power.Percent + "% · GetPower (FF02/FF01, шаг 10%)");
+                pendingRead = stream.ReadAsync(data.AsMemory(), timeout.Token).AsTask();
             }
             return new(null, false, "нет подтверждённого ответа GetPower");
         } catch (OperationCanceledException) {
