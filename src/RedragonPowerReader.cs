@@ -13,18 +13,8 @@ internal sealed class RedragonPowerReader {
     private Reading _last = new(null, false, "ожидание ответа");
     private sealed record Reading(int? Percent, bool Charging, string Detail);
 
-    // Check an exact VID:PID instead of matching a longer accidental prefix.
-    internal static bool MatchesReceiverPath(string path) {
-        const string prefix = @"\\?\hid#vid_25a7&pid_";
-        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
-            path.Length <= prefix.Length + 4) return false;
-        string pid = path.Substring(prefix.Length, 4);
-        return (pid.Equals("fa07", StringComparison.OrdinalIgnoreCase) ||
-                pid.Equals("fa08", StringComparison.OrdinalIgnoreCase)) &&
-               path[prefix.Length + 4] is '&' or '#';
-    }
     internal async Task<(bool Found, int? Percent, bool Charging, string Detail)> Read(bool force) {
-        string[] paths = RazerReceiver.PresentInterfaces(MatchesReceiverPath);
+        string[] paths = RazerReceiver.PresentInterfaces(RedragonPowerPacket.MatchesReceiverPath);
         if (!_paths.SequenceEqual(paths, StringComparer.OrdinalIgnoreCase)) {
             _paths = paths;
             _last = new(null, false, "ожидание отчёта от ресивера");
