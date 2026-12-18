@@ -14,7 +14,8 @@ This preview consolidates the actual GitHub Issues [#1](https://github.com/Drowz
 - **AJAZZ 159 Pro / Nullify Zero (Issue #24):** the issue contains no actual VID:PID or diagnostic report. Cannot attach a safe model-specific reader until device identifiers are supplied; published AJ159 variants use multiple different chipsets/protocols.
 - **Smartbuy SBK755DK (Issue #23):** only a screenshot and a product model were provided; the necessary exact VID:PID and battery protocol remain unverified.
 - **Lunacy headset (Issue #22):** model, connection type, and battery interface are absent. A USB audio dongle with no exposed battery interface cannot be decoded by a generic HID lookup. Bluetooth may report a battery percentage only when Windows/device expose it.
-- **ARDOR Fury `1D57:FA60` & Keyboard `258A:0049` (Issue #1):** previously recognized; actual percentages still require manufacturer-verified packets. Never interpret F3/73 as a percent.
+- **ARDOR Fury V2 `1D57:FA60` (Issue #1):** supports verified passive tier reports on `000A:0000 IN=5`: ST=13/33/73/F3 = 25/50/75/100%. Requires two matching tiers within 12 seconds, accepts different trailing bytes, 45-second freshness limit. This protocol was validated on Fury V2 by an independent project; **other devices sharing this VID:PID may use different formats**. Original numeric parser remains for other documented packets.
+- **Keyboard `258A:0049` (Issue #1):** identification only; battery packet not confirmed.
 - **AJAZZ `363C:ED00` and SONiX `0C45:FDFD` (Issue #18):** recognized in 2.3.1; battery support for `363C:ED00` remains unverified, SONiX works only with a valid checksummed `20 01` reply.
 
 ## How to verify
@@ -27,5 +28,7 @@ This preview consolidates the actual GitHub Issues [#1](https://github.com/Drowz
 
 ## Reference
 LAMZU protocol derived from [BatteryHub's LAMZU driver](https://github.com/maoleng/Wireless-Device-Battery-Monitor/blob/main/src/drivers/lamzu.cpp), which cites the vendor Aurora web driver. The specific user's mouse has not yet been hardware-tested.
+
+ARDOR Fury V2 passive tier decoding is supported by [hardware-observed protocol documentation](https://github.com/maoleng/Wireless-Device-Battery-Monitor/blob/main/docs/ardor_fury_v2.md); not yet validated on every Fury firmware.
 
 **Preview**: GitHub CI compile/tests do not replace physical device validation.
