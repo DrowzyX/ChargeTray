@@ -10,7 +10,7 @@ internal static class ArdorFuryBatteryPacket {
         if (report.Length != 5 || report[0] != 0x03 || report[1] != 0 ||
             report[2] != 0x40 || (report[3] & 0x0F) != 0x03)
             return null;
-        return report[3] >> 4 switch {
+        return (report[3] >> 4) switch {
             1 => 25, 3 => 50, 7 => 75, 15 => 100, _ => null
         };
     }
