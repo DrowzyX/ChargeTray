@@ -78,7 +78,7 @@ internal sealed class XentaReceiver : IDisposable {
                                 _updatedUtc = now;
                                 _details = $"{level}% · 2 подтверждённых HID-отчёта";
                             }
-                        } else if (XentaBatteryPacket.Percent(buffer) is null) {
+                        } else if (XentaBatteryPacket.Percent(buffer) is null && ArdorFuryBatteryPacket.Percent(buffer) is null) {
                             SetDetailIfEmpty(generation, "пакет заряда не найден; последний HID: " +
                                 Convert.ToHexString(buffer) + " · " + XentaBatteryPacket.RejectionReason(buffer));
                         }
