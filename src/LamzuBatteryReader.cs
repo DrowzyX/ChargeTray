@@ -8,6 +8,7 @@ namespace ChargeTray;
 internal sealed class LamzuBatteryReader {
     private Task<(int? Percent, bool Charging, string Detail)>? _pending;
     private string[] _paths = [];
+    private string[] _pendingPaths = [];
     private DateTime _next = DateTime.MinValue;
     private (int? Percent, bool Charging, string Detail) _last = (null, false, "ожидание ответа");
 
@@ -23,13 +24,15 @@ internal sealed class LamzuBatteryReader {
             _next = DateTime.MinValue;
         }
         if (paths.Length == 0) return (false, null, false, "ресивер отключён");
-        if (_pending is null && (force || DateTime.UtcNow >= _next))
+        if (_pending is null && (force || DateTime.UtcNow >= _next)) {
+            _pendingPaths = paths;
             _pending = Task.Run(() => QueryOnce(paths));
+        }
         if (_pending is not null) {
             try {
                 var response = await _pending.WaitAsync(TimeSpan.FromSeconds(2));
                 _pending = null;
-                if (!_paths.SequenceEqual(paths, StringComparer.OrdinalIgnoreCase))
+                if (!_pendingPaths.SequenceEqual(paths, StringComparer.OrdinalIgnoreCase))
                     return (true, null, false, "ресивер переподключён");
                 _last = response;
                 _next = DateTime.UtcNow.AddSeconds(response.Percent.HasValue ? 45 : 20);
