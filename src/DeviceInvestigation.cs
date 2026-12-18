@@ -77,7 +77,7 @@ internal static class HidCompatibilityHints {
             if (g.Key.Equals("258A:0049", StringComparison.OrdinalIgnoreCase))
                 b.AppendLine("  Клавиатура 258A:0049: отмечены vendor FEATURE-коллекции; содержимое не читается автоматически во избежание побочных эффектов.");
             if (g.Key.Equals("373E:001E", StringComparison.OrdinalIgnoreCase))
-                b.AppendLine("  LAMZU Maya X 8K: устройство распознаётся как мышь. Заряд по FFFF FEATURE=65 не декодируется без подтверждённого формата ответа.");
+                b.AppendLine("  LAMZU Maya X 8K: устройство распознаётся как мышь. Пробуется только задокументированный Aurora 0x83 на FFFF:0000 FEATURE=65; процент появляется лишь после проверки ответа.");
             if (g.Key.Equals("0C45:0256", StringComparison.OrdinalIgnoreCase))
                 b.AppendLine("  IO Type 68 Magnetic WH: клавиатура распознаётся; FF67/FF68 не являются подтверждённым протоколом заряда.");
             if (g.Key.Equals("A8A5:2255", StringComparison.OrdinalIgnoreCase))
