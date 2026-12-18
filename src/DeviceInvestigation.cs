@@ -73,7 +73,7 @@ internal static class HidCompatibilityHints {
             if (g.Key.Equals("25A7:FA07", StringComparison.OrdinalIgnoreCase))
                 b.AppendLine("  Семейство Redragon/Areson: исследовать 17-байтовую FEATURE-коллекцию. Запросы без проверенного профиля не отправляются.");
             if (g.Key.Equals("1D57:FA60", StringComparison.OrdinalIgnoreCase))
-                b.AppendLine("  Мышь 1D57:FA60: полученные статусы F3/73 не подтверждают процент. Нужна корреляция с фирменным ПО.");
+                b.AppendLine("  Мышь 1D57:FA60: для ARDOR Fury V2 поддержаны подтверждённые дважды пассивные пакеты ST=13/33/73/F3 (25/50/75/100%). Другие варианты протокола не угадываются.");
             if (g.Key.Equals("258A:0049", StringComparison.OrdinalIgnoreCase))
                 b.AppendLine("  Клавиатура 258A:0049: отмечены vendor FEATURE-коллекции; содержимое не читается автоматически во избежание побочных эффектов.");
             if (g.Key.Equals("373E:001E", StringComparison.OrdinalIgnoreCase))
