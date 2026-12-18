@@ -9,6 +9,7 @@
     <Compile Include="../src/BatteryModel.cs" Link="BatteryModel.cs" />
     <Compile Include="../src/RazerBatteryPacket.cs" Link="RazerBatteryPacket.cs" />
     <Compile Include="../src/RedragonPowerPacket.cs" Link="RedragonPowerPacket.cs" />
+    <Compile Include="../src/LamzuBatteryPacket.cs" Link="LamzuBatteryPacket.cs" />
     <Compile Include="../src/CommunityDevices.cs" Link="CommunityDevices.cs" />
     <Compile Include="../src/AulaBatteryPacket.cs" Link="AulaBatteryPacket.cs" />
     <Compile Include="../src/WindowsBattery.cs" Link="WindowsBattery.cs" />
@@ -16,6 +17,7 @@
     <Compile Include="../src/AulaReadingCache.cs" Link="AulaReadingCache.cs" />
     <Compile Include="../src/AulaPowerTracker.cs" Link="AulaPowerTracker.cs" />
     <Compile Include="../src/XentaBatteryPacket.cs" Link="XentaBatteryPacket.cs" />
+    <Compile Include="../src/ArdorFuryBatteryPacket.cs" Link="ArdorFuryBatteryPacket.cs" />
     <Compile Include="../src/XentaFrameConfirmation.cs" Link="XentaFrameConfirmation.cs" />
     <Compile Include="../src/AccentTheme.cs" Link="AccentTheme.cs" />
     <Compile Include="../src/SettingsStore.cs" Link="SettingsStore.cs" />

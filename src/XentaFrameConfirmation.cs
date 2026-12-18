@@ -7,7 +7,7 @@ internal sealed class XentaFrameConfirmation {
     private int _matches;
 
     internal int? Observe(ReadOnlySpan<byte> report, DateTime utcNow) {
-        int? level = XentaBatteryPacket.Percent(report);
+        int? level = XentaBatteryPacket.Percent(report) ?? ArdorFuryBatteryPacket.Percent(report);
         if (level is null) return null;
         var frame = (Model: report[1], State: report[3], Level: level.Value);
         if (_pending != frame || utcNow - _pendingTime > TimeSpan.FromSeconds(12)) {

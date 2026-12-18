@@ -135,6 +135,20 @@ Verify(prefs.Threshold("test2:keyboard") == 8 && prefs.Threshold("test2:mouse") 
 Verify(DeviceCatalog.TryGet("1D57:FA60", out var profileF) &&
     profileF.Name.Contains("1D57:FA60"), "Generic dongle does not assume ARDOR brand");
 Verify(!DeviceCatalog.TryGet("FFFF:9999", out _), "Unknown VID/PID has no invented known model");
+Verify(DeviceCatalog.TryGet("373E:001E", out var lamzu) &&
+    DeviceCatalog.Type(lamzu, DeviceType.Keyboard) == DeviceType.Mouse &&
+    lamzu.Name.Contains("Maya X", StringComparison.OrdinalIgnoreCase),
+    "LAMZU Maya X 8K is a mouse even on composite HID with keyboard role");
+Verify(DeviceCatalog.TryGet("0C45:0256", out var io68) &&
+    DeviceCatalog.Type(io68, DeviceType.Mouse) == DeviceType.Keyboard &&
+    io68.Name.Contains("Type 68", StringComparison.OrdinalIgnoreCase),
+    "IO Type 68 magnetic keyboard receives a dedicated model profile");
+Verify(DeviceCatalog.TryGet("A8A5:2255", out var sharedAjazz) &&
+    !sharedAjazz.Name.Contains("AJ159", StringComparison.OrdinalIgnoreCase),
+    "Shared YJX receiver does not falsely identify an AJ159 Pro");
+Verify(DeviceCatalog.TryGet("1D57:FA60", out var sharedArdor) &&
+    !sharedArdor.Name.Contains("ARDOR", StringComparison.OrdinalIgnoreCase),
+    "Shared 1D57 receiver does not claim an unverified exact model");
 Verify(DeviceCatalog.TryGet("0C45:FDFD", out var generic24G) &&
     DeviceCatalog.Type(generic24G, DeviceType.Mouse) == DeviceType.Keyboard &&
     !generic24G.Name.Contains("AK820", StringComparison.OrdinalIgnoreCase),
@@ -193,6 +207,21 @@ Verify(DeviceCatalog.TryGet("062A:38CC", out var combo) &&
     combo.Type == "Keyboard", "Generic 062A:38CC combo receiver is recognized");
 Verify(DeviceCatalog.TryGet("A8A5:2255", out var yjx) &&
     yjx.Type == "Mouse", "YJX A8A5:2255 receiver is classified as mouse");
+Verify(ArdorFuryBatteryPacket.Percent([0x03, 0x00, 0x40, 0x33, 0x07]) == 50,
+    "ARDOR Fury V2 captured 0x33 HID status means 50 percent");
+Verify(ArdorFuryBatteryPacket.Percent([0x03, 0x00, 0x40, 0x73, 0x08]) == 75,
+    "ARDOR Fury V2 captured 0x73 HID status means 75 percent");
+Verify(ArdorFuryBatteryPacket.Percent([0x03, 0x00, 0x40, 0x13, 0x0A]) == 25 &&
+    ArdorFuryBatteryPacket.Percent([0x03, 0x00, 0x40, 0xF3, 0x0A]) == 100,
+    "ARDOR Fury V2 tier mapping includes 25 and 100 percent");
+Verify(ArdorFuryBatteryPacket.Percent([0x03, 0x55, 0x40, 0x73, 0x08]) is null &&
+    ArdorFuryBatteryPacket.Percent([0x03, 0x00, 0x40, 0x72, 0x08]) is null,
+    "ARDOR parser rejects unrelated receiver models and statuses");
+var ardorConfirm = new XentaFrameConfirmation();
+var ardorT = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+Verify(ardorConfirm.Observe([0x03, 0x00, 0x40, 0x73, 0x08], ardorT) is null &&
+    ardorConfirm.Observe([0x03, 0x00, 0x40, 0x73, 0x09], ardorT.AddSeconds(2)) == 75,
+    "ARDOR requires two same-tier passive frames even if last byte changes");
 byte[] unknownXenta = [0x03, 0x00, 0x40, 0xF3, 0x0A];
 Verify(XentaBatteryPacket.Percent(unknownXenta) is null,
     "Unverified Xenta F3 status never reports 10 percent");
@@ -261,6 +290,36 @@ Verify(!RedragonPowerPacket.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa070&mi_
     !RedragonPowerPacket.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa09&mi_01#receiver") &&
     !RedragonPowerPacket.MatchesReceiverPath(@"\\?\hid#vid_1532&pid_fa07&mi_01#receiver"),
     "Redragon matcher rejects lookalike or unrelated receivers");
+// LAMZU Maya X Aurora 0x83: only verified power frames can show a percentage.
+Verify(LamzuBatteryPacket.Query().Length == 65 &&
+    LamzuBatteryPacket.Query()[3] == 2 &&
+    LamzuBatteryPacket.Query()[4] == 2 &&
+    LamzuBatteryPacket.Query()[6] == 0x83,
+    "LAMZU battery command is scoped to Aurora GetPower 0x83");
+var lamzuFrame = new byte[65];
+lamzuFrame[1] = 0xA1; lamzuFrame[4] = 2; lamzuFrame[6] = 0x83;
+lamzuFrame[7] = 1; lamzuFrame[8] = 73;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is { Percent: 73, Charging: true },
+    "LAMZU 65-byte response decodes charge and exact percentage");
+lamzuFrame[7] = 0;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is { Percent: 73, Charging: false },
+    "LAMZU charging is false only when hardware reports the flag");
+lamzuFrame[8] = 0;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is null,
+    "LAMZU disconnected mouse must not appear as zero percent");
+lamzuFrame[8] = 101;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is null,
+    "LAMZU percent outside 1..100 is rejected");
+lamzuFrame[8] = 73; lamzuFrame[6] = 0;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is null,
+    "LAMZU response with unrelated command is rejected");
+byte[] lamzuNoReportId = new byte[64];
+lamzuNoReportId[0] = 0xA1; lamzuNoReportId[3] = 2;
+lamzuNoReportId[5] = 0x83; lamzuNoReportId[6] = 0; lamzuNoReportId[7] = 64;
+Verify(LamzuBatteryPacket.Decode(lamzuNoReportId) is { Percent: 64, Charging: false },
+    "LAMZU input without report ID is supported");
+Verify(LamzuBatteryPacket.Decode(LamzuBatteryPacket.Query()) is null,
+    "LAMZU request echoed by receiver never counts as battery response");
 // Redragon 25A7:FA07 - authenticated GetPower; never fabricate the OEM percentage.
 Verify(Convert.ToHexString(RedragonPowerPacket.Query()) ==
     "0804000000000000000000000000000049", "GetPower request has known safe command and checksum");

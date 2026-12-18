@@ -73,9 +73,17 @@ internal static class HidCompatibilityHints {
             if (g.Key.Equals("25A7:FA07", StringComparison.OrdinalIgnoreCase))
                 b.AppendLine("  Семейство Redragon/Areson: исследовать 17-байтовую FEATURE-коллекцию. Запросы без проверенного профиля не отправляются.");
             if (g.Key.Equals("1D57:FA60", StringComparison.OrdinalIgnoreCase))
-                b.AppendLine("  Мышь 1D57:FA60: полученные статусы F3/73 не подтверждают процент. Нужна корреляция с фирменным ПО.");
+                b.AppendLine("  Мышь 1D57:FA60: для ARDOR Fury V2 поддержаны подтверждённые дважды пассивные пакеты ST=13/33/73/F3 (25/50/75/100%). Другие варианты протокола не угадываются.");
             if (g.Key.Equals("258A:0049", StringComparison.OrdinalIgnoreCase))
                 b.AppendLine("  Клавиатура 258A:0049: отмечены vendor FEATURE-коллекции; содержимое не читается автоматически во избежание побочных эффектов.");
+            if (g.Key.Equals("373E:001E", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  LAMZU Maya X 8K: устройство распознаётся как мышь. Пробуется только задокументированный Aurora 0x83 на FFFF:0000 FEATURE=65; процент появляется лишь после проверки ответа.");
+            if (g.Key.Equals("0C45:0256", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  IO Type 68 Magnetic WH: клавиатура распознаётся; FF67/FF68 не являются подтверждённым протоколом заряда.");
+            if (g.Key.Equals("A8A5:2255", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  AJAZZ / YJX: общий ресивер может использоваться несколькими моделями; марка и процент заряда не устанавливаются по одному VID:PID.");
+            if (g.Key.Equals("363C:ED00", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  AJAZZ 2.4G: FFA0/FFDF/FFAA обозначают нестандартные HID-коллекции; пока нет проверенного батарейного декодера.");
         }
         b.AppendLine("Чтение неизвестных FEATURE/OUTPUT, USB-сниффинг и запись нажатий отключены.");
         return b.ToString();

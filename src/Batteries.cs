@@ -21,6 +21,7 @@ sealed class BatteryReader : IDisposable {
     private readonly XentaReceiver _xenta = new();
     private readonly RedragonPowerReader _redragon = new();
     private readonly SonixBatteryReader _sonix = new();
+    private readonly LamzuBatteryReader _lamzu = new();
     internal bool RetryAulaSoon => _aula.RetrySoon;
     private readonly Dictionary<string, (DateTime Next, int? Value, string? Model)> _ble = new();
     private static readonly SemaphoreSlim RadioReads = new(3);
@@ -48,6 +49,7 @@ sealed class BatteryReader : IDisposable {
         var xentaTask = _xenta.Read(force);
         var redragonTask = _redragon.Read(force);
         var sonixTask = _sonix.Read(force);
+        var lamzuTask = _lamzu.Read(force);
         var classic = BluetoothDevices(false, force);
         var ble = BluetoothDevices(true, force);
         await Task.WhenAll(classic, ble);
@@ -94,6 +96,9 @@ sealed class BatteryReader : IDisposable {
         var xenta = await xentaTask;
         var redragon = await redragonTask;
         var sonix = await sonixTask;
+        var lamzu = await lamzuTask;
+        if (lamzu.Found) HardwareDiagnostics = [..HardwareDiagnostics,
+            "LAMZU Maya X 8K | 373E:001E | " + lamzu.Detail];
         if (sonix.Found) HardwareDiagnostics = [..HardwareDiagnostics,
             "SONiX 2.4 ГГц | 0C45:FDFD | " + sonix.Detail];
         if (redragon.Found)
@@ -104,7 +109,12 @@ sealed class BatteryReader : IDisposable {
         if (xenta.Found) reserved.Add("1D57:FA60");
         if (redragon.Found) { reserved.Add("25A7:FA07"); reserved.Add("25A7:FA08"); }
         if (sonix.Found) reserved.Add("0C45:FDFD");
+        if (lamzu.Found) reserved.Add("373E:001E");
         connected.AddRange(CommunityDevices.Identify(hid, reserved));
+        if (lamzu.Found)
+            connected.Add(new("lamzu:373e:001e", "LAMZU Maya X 8K", DeviceType.Mouse,
+                lamzu.Percent.HasValue ? "Донгл 2,4 ГГц · Aurora" : "Ресивер найден · заряд пока недоступен",
+                lamzu.Percent, Charging: lamzu.Charging, Detail: lamzu.Detail));
         if (sonix.Found)
             connected.Add(new("sonix:0c45:fdfd", "SONiX 2.4G Keyboard Receiver (0C45:FDFD)",
                 DeviceType.Keyboard,
@@ -218,9 +228,9 @@ sealed class BatteryReader : IDisposable {
             if (major is 4 or 1024 && minor is 1 or 2 or 6) return DeviceType.Headphones;
         }
         string s = name.ToLowerInvariant();
-        if (Regex.IsMatch(s, "headphone|headset|earbud|airpods|wh-1000|wf-1000|galaxy buds|soundcore|freebuds|наушники|гарнитура|jabra|^jbl tune")) return DeviceType.Headphones;
-        if (Regex.IsMatch(s, @"keyboard|клавиатур|keychron|mx keys|magic keyboard|\bk380\b")) return DeviceType.Keyboard;
-        if (Regex.IsMatch(s, "mouse|мышь|mx master|mx anywhere|trackball|magic mouse")) return DeviceType.Mouse;
+        if (Regex.IsMatch(s, "headphone|headset|earbud|airpods|wh-1000|wf-1000|galaxy buds|soundcore|freebuds|lunacy|наушники|гарнитура|jabra|^jbl tune")) return DeviceType.Headphones;
+        if (Regex.IsMatch(s, @"keyboard|клавиатур|keychron|nullify|langtu|mx keys|magic keyboard|\bk380\b")) return DeviceType.Keyboard;
+        if (Regex.IsMatch(s, "mouse|мышь|lamzu|maya x|mx master|mx anywhere|trackball|magic mouse")) return DeviceType.Mouse;
         if (Regex.IsMatch(s, "controller|gamepad|геймпад|контроллер|dualsense|dualshock|xbox|joy-con|8bitdo")) return DeviceType.Controller;
         return DeviceType.Other;
     }
