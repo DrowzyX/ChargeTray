@@ -135,6 +135,20 @@ Verify(prefs.Threshold("test2:keyboard") == 8 && prefs.Threshold("test2:mouse") 
 Verify(DeviceCatalog.TryGet("1D57:FA60", out var profileF) &&
     profileF.Name.Contains("1D57:FA60"), "Generic dongle does not assume ARDOR brand");
 Verify(!DeviceCatalog.TryGet("FFFF:9999", out _), "Unknown VID/PID has no invented known model");
+Verify(DeviceCatalog.TryGet("373E:001E", out var lamzu) &&
+    DeviceCatalog.Type(lamzu, DeviceType.Keyboard) == DeviceType.Mouse &&
+    lamzu.Name.Contains("Maya X", StringComparison.OrdinalIgnoreCase),
+    "LAMZU Maya X 8K is a mouse even on composite HID with keyboard role");
+Verify(DeviceCatalog.TryGet("0C45:0256", out var io68) &&
+    DeviceCatalog.Type(io68, DeviceType.Mouse) == DeviceType.Keyboard &&
+    io68.Name.Contains("Type 68", StringComparison.OrdinalIgnoreCase),
+    "IO Type 68 magnetic keyboard receives a dedicated model profile");
+Verify(DeviceCatalog.TryGet("A8A5:2255", out var sharedAjazz) &&
+    !sharedAjazz.Name.Contains("AJ159", StringComparison.OrdinalIgnoreCase),
+    "Shared YJX receiver does not falsely identify an AJ159 Pro");
+Verify(DeviceCatalog.TryGet("1D57:FA60", out var sharedArdor) &&
+    !sharedArdor.Name.Contains("ARDOR", StringComparison.OrdinalIgnoreCase),
+    "Shared 1D57 receiver does not claim an unverified exact model");
 Verify(DeviceCatalog.TryGet("0C45:FDFD", out var generic24G) &&
     DeviceCatalog.Type(generic24G, DeviceType.Mouse) == DeviceType.Keyboard &&
     !generic24G.Name.Contains("AK820", StringComparison.OrdinalIgnoreCase),
