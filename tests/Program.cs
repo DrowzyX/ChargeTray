@@ -275,6 +275,36 @@ Verify(!RedragonPowerPacket.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa070&mi_
     !RedragonPowerPacket.MatchesReceiverPath(@"\\?\hid#vid_25a7&pid_fa09&mi_01#receiver") &&
     !RedragonPowerPacket.MatchesReceiverPath(@"\\?\hid#vid_1532&pid_fa07&mi_01#receiver"),
     "Redragon matcher rejects lookalike or unrelated receivers");
+// LAMZU Maya X Aurora 0x83: only verified power frames can show a percentage.
+Verify(LamzuBatteryPacket.Query().Length == 65 &&
+    LamzuBatteryPacket.Query()[3] == 2 &&
+    LamzuBatteryPacket.Query()[4] == 2 &&
+    LamzuBatteryPacket.Query()[6] == 0x83,
+    "LAMZU battery command is scoped to Aurora GetPower 0x83");
+var lamzuFrame = new byte[65];
+lamzuFrame[1] = 0xA1; lamzuFrame[4] = 2; lamzuFrame[6] = 0x83;
+lamzuFrame[7] = 1; lamzuFrame[8] = 73;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is { Percent: 73, Charging: true },
+    "LAMZU 65-byte response decodes charge and exact percentage");
+lamzuFrame[7] = 0;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is { Percent: 73, Charging: false },
+    "LAMZU charging is false only when hardware reports the flag");
+lamzuFrame[8] = 0;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is null,
+    "LAMZU disconnected mouse must not appear as zero percent");
+lamzuFrame[8] = 101;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is null,
+    "LAMZU percent outside 1..100 is rejected");
+lamzuFrame[8] = 73; lamzuFrame[6] = 0;
+Verify(LamzuBatteryPacket.Decode(lamzuFrame) is null,
+    "LAMZU response with unrelated command is rejected");
+byte[] lamzuNoReportId = new byte[64];
+lamzuNoReportId[0] = 0xA1; lamzuNoReportId[3] = 2;
+lamzuNoReportId[5] = 0x83; lamzuNoReportId[6] = 0; lamzuNoReportId[7] = 64;
+Verify(LamzuBatteryPacket.Decode(lamzuNoReportId) is { Percent: 64, Charging: false },
+    "LAMZU input without report ID is supported");
+Verify(LamzuBatteryPacket.Decode(LamzuBatteryPacket.Query()) is null,
+    "LAMZU request echoed by receiver never counts as battery response");
 // Redragon 25A7:FA07 - authenticated GetPower; never fabricate the OEM percentage.
 Verify(Convert.ToHexString(RedragonPowerPacket.Query()) ==
     "0804000000000000000000000000000049", "GetPower request has known safe command and checksum");
