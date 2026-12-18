@@ -76,6 +76,14 @@ internal static class HidCompatibilityHints {
                 b.AppendLine("  Мышь 1D57:FA60: полученные статусы F3/73 не подтверждают процент. Нужна корреляция с фирменным ПО.");
             if (g.Key.Equals("258A:0049", StringComparison.OrdinalIgnoreCase))
                 b.AppendLine("  Клавиатура 258A:0049: отмечены vendor FEATURE-коллекции; содержимое не читается автоматически во избежание побочных эффектов.");
+            if (g.Key.Equals("373E:001E", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  LAMZU Maya X 8K: устройство распознаётся как мышь. Заряд по FFFF FEATURE=65 не декодируется без подтверждённого формата ответа.");
+            if (g.Key.Equals("0C45:0256", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  IO Type 68 Magnetic WH: клавиатура распознаётся; FF67/FF68 не являются подтверждённым протоколом заряда.");
+            if (g.Key.Equals("A8A5:2255", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  AJAZZ / YJX: общий ресивер может использоваться несколькими моделями; марка и процент заряда не устанавливаются по одному VID:PID.");
+            if (g.Key.Equals("363C:ED00", StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  AJAZZ 2.4G: FFA0/FFDF/FFAA обозначают нестандартные HID-коллекции; пока нет проверенного батарейного декодера.");
         }
         b.AppendLine("Чтение неизвестных FEATURE/OUTPUT, USB-сниффинг и запись нажатий отключены.");
         return b.ToString();
