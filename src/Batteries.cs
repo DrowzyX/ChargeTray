@@ -228,9 +228,9 @@ sealed class BatteryReader : IDisposable {
             if (major is 4 or 1024 && minor is 1 or 2 or 6) return DeviceType.Headphones;
         }
         string s = name.ToLowerInvariant();
-        if (Regex.IsMatch(s, "headphone|headset|earbud|airpods|wh-1000|wf-1000|galaxy buds|soundcore|freebuds|наушники|гарнитура|jabra|^jbl tune")) return DeviceType.Headphones;
-        if (Regex.IsMatch(s, @"keyboard|клавиатур|keychron|mx keys|magic keyboard|\bk380\b")) return DeviceType.Keyboard;
-        if (Regex.IsMatch(s, "mouse|мышь|mx master|mx anywhere|trackball|magic mouse")) return DeviceType.Mouse;
+        if (Regex.IsMatch(s, "headphone|headset|earbud|airpods|wh-1000|wf-1000|galaxy buds|soundcore|freebuds|lunacy|наушники|гарнитура|jabra|^jbl tune")) return DeviceType.Headphones;
+        if (Regex.IsMatch(s, @"keyboard|клавиатур|keychron|nullify|langtu|mx keys|magic keyboard|\bk380\b")) return DeviceType.Keyboard;
+        if (Regex.IsMatch(s, "mouse|мышь|lamzu|maya x|mx master|mx anywhere|trackball|magic mouse")) return DeviceType.Mouse;
         if (Regex.IsMatch(s, "controller|gamepad|геймпад|контроллер|dualsense|dualshock|xbox|joy-con|8bitdo")) return DeviceType.Controller;
         return DeviceType.Other;
     }
