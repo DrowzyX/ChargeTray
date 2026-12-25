@@ -14,6 +14,7 @@ internal static class DeviceCatalog {
         ["258A:0049"] = new() { Name = "Gaming Keyboard (258A:0049)", Type = "Keyboard" },
         ["0C45:FDFD"] = new() { Name = "SONiX 2.4G Keyboard Receiver (0C45:FDFD)", Type = "Keyboard" },
         ["363C:ED00"] = new() { Name = "AJAZZ 2.4G Wireless Receiver (363C:ED00)", Type = "Mouse" },
+        ["3151:402D"] = new() { Name = "AJAZZ 2.4G 8K Wireless Mouse (3151:402D)", Type = "Mouse" },
         ["373E:001E"] = new() { Name = "LAMZU Maya X 8K Wireless Mouse (373E:001E)", Type = "Mouse" },
         ["0C45:0256"] = new() { Name = "IO Type 68 Magnetic WH Keyboard (0C45:0256)", Type = "Keyboard" },
         ["062A:38CC"] = new() { Name = "2.4G Keyboard/Mouse Receiver (062A:38CC)", Type = "Keyboard" },
