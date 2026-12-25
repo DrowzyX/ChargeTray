@@ -22,6 +22,7 @@ sealed class BatteryReader : IDisposable {
     private readonly RedragonPowerReader _redragon = new();
     private readonly SonixBatteryReader _sonix = new();
     private readonly LamzuBatteryReader _lamzu = new();
+    private readonly AjazzBatteryReader _ajazz = new();
     internal bool RetryAulaSoon => _aula.RetrySoon;
     private readonly Dictionary<string, (DateTime Next, int? Value, string? Model)> _ble = new();
     private static readonly SemaphoreSlim RadioReads = new(3);
@@ -49,6 +50,7 @@ sealed class BatteryReader : IDisposable {
         var xentaTask = _xenta.Read(force);
         var redragonTask = _redragon.Read(force);
         var sonixTask = _sonix.Read(force);
+        var ajazzTask = _ajazz.Read(force);
         var lamzuTask = _lamzu.Read(force);
         var classic = BluetoothDevices(false, force);
         var ble = BluetoothDevices(true, force);
@@ -110,7 +112,15 @@ sealed class BatteryReader : IDisposable {
         if (redragon.Found) { reserved.Add("25A7:FA07"); reserved.Add("25A7:FA08"); }
         if (sonix.Found) reserved.Add("0C45:FDFD");
         if (lamzu.Found) reserved.Add("373E:001E");
-        connected.AddRange(CommunityDevices.Identify(hid, reserved));
+        var ajazz = await ajazzTask;
+        if (ajazz.Found)
+            HardwareDiagnostics = [..HardwareDiagnostics, "AJAZZ | 3151:402D | " + ajazz.Detail];
+        foreach (var card in CommunityDevices.Identify(hid, reserved)) {
+            connected.Add(card.Key.Equals("community:" + AjazzBatteryPacket.Hardware, StringComparison.OrdinalIgnoreCase)
+                && ajazz.Percent is int levelAjazz
+                ? card with { Percent = levelAjazz, Via = "Донгл 2,4 ГГц · Rongyuan", Detail = ajazz.Detail }
+                : card);
+        }
         if (lamzu.Found)
             connected.Add(new("lamzu:373e:001e", "LAMZU Maya X 8K", DeviceType.Mouse,
                 lamzu.Percent.HasValue ? "Донгл 2,4 ГГц · Aurora" : "Ресивер найден · заряд пока недоступен",

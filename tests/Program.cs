@@ -359,6 +359,25 @@ var ajazzCards = CommunityDevices.Identify([ajazzKeyboardInterface, ajazzMouseIn
 Verify(ajazzCards.Length == 1 && ajazzCards[0].Type == DeviceType.Mouse &&
     ajazzCards[0].Percent is null && ajazzCards[0].Name.Contains("AJAZZ"),
     "3151:402D shows one mouse card without fabricating a battery percentage");
+var ajRequest = AjazzBatteryPacket.Query();
+Verify(ajRequest.Length == 65 && ajRequest[0] == 0 && ajRequest[1] == 0xF7 &&
+    ajRequest.Skip(2).All(x => x == 0), "AJAZZ status request only");
+Verify(AjazzBatteryPacket.Matches("AJAZZ 2.4G 8K", 0xFFFF, 2, 0, 0, 65) &&
+    !AjazzBatteryPacket.Matches("AJAZZ 2.4G 8K", 0xFFFF, 1, 4, 0, 0) &&
+    !AjazzBatteryPacket.Matches("Other", 0xFFFF, 2, 0, 0, 65), "AJAZZ collection and product gate");
+var ajFrame = new byte[65];
+Verify(AjazzBatteryPacket.Decode(ajFrame) is null && AjazzBatteryPacket.Decode(ajRequest) is null,
+    "Empty or echoed AJAZZ status has no charge");
+ajFrame[2] = 90; ajFrame[3] = 63; ajFrame[4] = 1; ajFrame[6] = 1;
+Verify(AjazzBatteryPacket.Decode(ajFrame) == 63 && AjazzBatteryPacket.Decode(ajFrame[..6]) is null,
+    "AJAZZ mouse slot only, full reports required");
+foreach (var (index, value) in new[] { (0,1), (1,143), (3,0), (3,101), (5,1) }) {
+    var badAj = (byte[])ajFrame.Clone();
+    badAj[index] = (byte)value;
+    Verify(AjazzBatteryPacket.Decode(badAj) is null, "Reject foreign, invalid or offline AJAZZ frame");
+}
+Verify(CommunityDevices.Label(ajazzKeyboardInterface with { Hardware = "05AC:024F", Name = "ZERO2-2.4G" })
+    == "ZERO2-2.4G", "ZERO2 must not be labelled AULA F108 Pro");
 var redragonComposite = new HidInput.Input("test", DeviceType.Keyboard, "2.4G Wireless Receiver",
     "USB / ресивер", "25A7:FA07", null);
 Verify(CommunityDevices.Type(redragonComposite) == DeviceType.Mouse,
