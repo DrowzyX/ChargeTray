@@ -341,6 +341,24 @@ Verify(RedragonPowerPacket.Decode(wrongStatus) is null,
 var wrongLevel = (byte[])r40.Clone(); wrongLevel[6] = 99;
 Verify(RedragonPowerPacket.Decode(wrongLevel) is null,
     "Invalid 99 tens-of-percent cannot be accepted");
+// Issue #24 screenshot: 3151:402D is an AJAZZ 2.4G 8K mouse,
+// despite Windows enumerating a composite HID keyboard interface.
+Verify(DeviceCatalog.TryGet("3151:402D", out var ajazz8k) &&
+    DeviceCatalog.Type(ajazz8k, DeviceType.Keyboard) == DeviceType.Mouse &&
+    ajazz8k.Name.Contains("AJAZZ", StringComparison.OrdinalIgnoreCase),
+    "3151:402D is identified as AJAZZ 2.4G 8K mouse");
+var ajazzKeyboardInterface = new HidInput.Input("ajazz:keyboard", DeviceType.Keyboard,
+    "AJAZZ 2.4G 8K", "USB / ресивер", "3151:402D", null);
+var ajazzMouseInterface = ajazzKeyboardInterface with {
+    Instance = "ajazz:mouse", Type = DeviceType.Mouse
+};
+Verify(CommunityDevices.Type(ajazzKeyboardInterface) == DeviceType.Mouse,
+    "3151:402D mouse role takes precedence over Windows composite keyboard and a stale local profile");
+var ajazzCards = CommunityDevices.Identify([ajazzKeyboardInterface, ajazzMouseInterface],
+    new HashSet<string>());
+Verify(ajazzCards.Length == 1 && ajazzCards[0].Type == DeviceType.Mouse &&
+    ajazzCards[0].Percent is null && ajazzCards[0].Name.Contains("AJAZZ"),
+    "3151:402D shows one mouse card without fabricating a battery percentage");
 var redragonComposite = new HidInput.Input("test", DeviceType.Keyboard, "2.4G Wireless Receiver",
     "USB / ресивер", "25A7:FA07", null);
 Verify(CommunityDevices.Type(redragonComposite) == DeviceType.Mouse,
