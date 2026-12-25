@@ -4,8 +4,13 @@ namespace ChargeTray;
 // A generic dongle is listed with "Нет данных" until a verified reader responds.
 internal static class CommunityDevices {
     internal static string? Label(HidInput.Input input) =>
+        IsZero2(input) ? "ZERO2-2.4G" :
         DeviceCatalog.TryGet(input.Hardware, out var p) ? p.Name :
         DeviceCatalog.IsPossibleWireless(input) ? input.Name + " (" + input.Hardware + ")" : null;
+    // 05AC:024F is shared. Issue #24 reports a ZERO2, not an F108 Pro.
+    private static bool IsZero2(HidInput.Input input) =>
+        input.Hardware.Equals("05AC:024F", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(input.Name.Trim(), "ZERO2-2.4G", StringComparison.OrdinalIgnoreCase);
     internal static DeviceType Type(HidInput.Input input) {
         // Windows frequently exposes a single 2.4 GHz mouse receiver as both
         // Keyboard and Mouse. A stale user profile must not reintroduce the
