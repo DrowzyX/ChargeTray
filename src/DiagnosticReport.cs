@@ -57,6 +57,10 @@ internal static class DiagnosticReport {
         if (n == 0) b.AppendLine("Нет доступных HID коллекций");
         b.AppendLine().AppendLine("=== Протоколы батареи ===");
         var protocol = hardwareLines.Where(x => x.StartsWith("AULA ", StringComparison.OrdinalIgnoreCase) ||
+            x.StartsWith("AJAZZ | 3151:402D | ", StringComparison.OrdinalIgnoreCase) ||
+            x.StartsWith("LAMZU Maya X 8K | ", StringComparison.OrdinalIgnoreCase) ||
+            x.StartsWith("SONiX 2.4 ГГц | ", StringComparison.OrdinalIgnoreCase) ||
+            x.StartsWith("Redragon / Areson ", StringComparison.OrdinalIgnoreCase) ||
             x.StartsWith("Razer ", StringComparison.OrdinalIgnoreCase) ||
             x.StartsWith("Xenta ", StringComparison.OrdinalIgnoreCase)).Distinct().ToArray();
         foreach (var line in protocol) b.AppendLine("• " + line);
