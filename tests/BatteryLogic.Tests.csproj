@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../src/DiagnosticReport.cs" Link="DiagnosticReport.cs" />
+    <Compile Include="../src/RazerReceiver.cs" Link="RazerReceiver.cs" />
     <Compile Include="../src/AjazzBatteryPacket.cs" Link="AjazzBatteryPacket.cs" />
     <Compile Include="../src/BatteryModel.cs" Link="BatteryModel.cs" />
     <Compile Include="../src/RazerBatteryPacket.cs" Link="RazerBatteryPacket.cs" />

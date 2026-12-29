@@ -49,6 +49,7 @@ internal static class BatterySourceResolver {
     }
 
     private static string NativeSource(Accessory d) =>
+        d.Via.Contains("Rongyuan", StringComparison.OrdinalIgnoreCase) ? "HID / Rongyuan 0xF7" :
         d.Via.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase) ? "Windows / Bluetooth" :
         d.Via.Contains("Донгл", StringComparison.OrdinalIgnoreCase) ? "HID / ресивер" :
         d.Via.Contains("USB", StringComparison.OrdinalIgnoreCase) ? "Windows / USB" : "Windows API";

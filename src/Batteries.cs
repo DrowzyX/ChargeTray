@@ -113,13 +113,10 @@ sealed class BatteryReader : IDisposable {
         if (sonix.Found) reserved.Add("0C45:FDFD");
         if (lamzu.Found) reserved.Add("373E:001E");
         var ajazz = await ajazzTask;
-        if (ajazz.Found)
+        if (ajazz.Found || hid.Any(x => x.Hardware.Equals(AjazzBatteryPacket.Hardware, StringComparison.OrdinalIgnoreCase)))
             HardwareDiagnostics = [..HardwareDiagnostics, "AJAZZ | 3151:402D | " + ajazz.Detail];
         foreach (var card in CommunityDevices.Identify(hid, reserved)) {
-            connected.Add(card.Key.Equals("community:" + AjazzBatteryPacket.Hardware, StringComparison.OrdinalIgnoreCase)
-                && ajazz.Percent is int levelAjazz
-                ? card with { Percent = levelAjazz, Via = "Донгл 2,4 ГГц · Rongyuan", Detail = ajazz.Detail }
-                : card);
+            connected.Add(AjazzBatteryPacket.Apply(card, ajazz.Percent, ajazz.Detail));
         }
         if (lamzu.Found)
             connected.Add(new("lamzu:373e:001e", "LAMZU Maya X 8K", DeviceType.Mouse,

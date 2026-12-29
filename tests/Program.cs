@@ -378,6 +378,31 @@ foreach (var (index, value) in new[] { (0,1), (1,143), (3,0), (3,101), (5,1) }) 
 }
 Verify(CommunityDevices.Label(ajazzKeyboardInterface with { Hardware = "05AC:024F", Name = "ZERO2-2.4G" })
     == "ZERO2-2.4G", "ZERO2 must not be labelled AULA F108 Pro");
+const string ajPath = @"\\?\HID#VID_3151&PID_402D&MI_02";
+Verify(AjazzBatteryPacket.IsInterface(ajPath + "#private") &&
+    AjazzBatteryPacket.IsInterface(ajPath + "&Col01#private") &&
+    !AjazzBatteryPacket.IsInterface(ajPath + "0#private") &&
+    !AjazzBatteryPacket.IsInterface(ajPath.Replace("3151","2151") + "#private"),
+    "Only AJAZZ MI_02, with or without a collection suffix");
+ajFrame[6] = 6;
+Verify(AjazzBatteryPacket.Decode(ajFrame) == 63, "Command readiness does not invalidate the mouse level");
+var ajCard = AjazzBatteryPacket.Apply(ajazzCards[0], AjazzBatteryPacket.Decode(ajFrame), "MI_02 0xF7");
+Verify(ajCard.Percent == 63 && ajCard.Key == ajazzCards[0].Key &&
+    BatterySourceResolver.Resolve([ajCard], [], DateTime.UtcNow).Single().ReadingSource == "HID / Rongyuan 0xF7",
+    "Rongyuan status reaches the original mouse card and journal");
+Verify(AjazzBatteryPacket.Apply(ajazzCards[0], null, "offline").Detail == "offline" &&
+    AjazzBatteryPacket.Apply(ajCard, null, "offline").Percent == 63,
+    "Expose diagnostics without discarding independent readings");
+ajFrame[5] = 1;
+Verify(AjazzBatteryPacket.Rejection(ajFrame).Contains("спит") &&
+    AjazzBatteryPacket.Rejection(new byte[65]).Contains("пустой"), "Offline and empty replies are distinct");
+var ajReport = DiagnosticReport.Developer("2.3.5", "Windows", null, [ajCard],
+    ["AJAZZ | 3151:402D | MI_02 0xF7: GetFeature: ошибка Windows 5", "WGI | private"], [],
+    [ajazzKeyboardInterface, ajazzMouseInterface],
+    [(ajPath + "#private", new RazerReceiver.Caps(2, 0xffff, 0, 0, 65))]);
+Verify(ajReport.Contains("MI_02 0xF7: GetFeature") && ajReport.Contains("Rongyuan") &&
+    !ajReport.Contains("Нет подробных ответов") && !ajReport.Contains("private"),
+    "Issue #24: developer report includes status and excludes HID paths");
 var redragonComposite = new HidInput.Input("test", DeviceType.Keyboard, "2.4G Wireless Receiver",
     "USB / ресивер", "25A7:FA07", null);
 Verify(CommunityDevices.Type(redragonComposite) == DeviceType.Mouse,

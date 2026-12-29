@@ -67,7 +67,9 @@ internal static class HidCompatibilityHints {
             foreach (var x in vendor.Take(12)) {
                 b.AppendLine($"  MI={x.Mi} COL={x.Col} usage={x.Page:X4}:{x.Usage:X4} IN={x.Input} OUT={x.Output} FEATURE={x.Feature}");
             }
-            if (vendor.Length > 0)
+            if (g.Key.Equals(AjazzBatteryPacket.Hardware, StringComparison.OrdinalIgnoreCase))
+                b.AppendLine("  AJAZZ 2.4G 8K: для MI_02 FFFF:0002 FEATURE=65 доступен опрос Rongyuan 0xF7. Результат см. в разделе «Протоколы батареи».");
+            else if (vendor.Length > 0)
                 b.AppendLine("  Возможен фирменный протокол. Длина FEATURE/INPUT не раскрывает значение батареи; требуется проверенный ответ производителя.");
             else b.AppendLine("  Фирменных HID-коллекций не найдено. Проверяйте Windows API / Bluetooth / OEM-службу.");
             if (g.Key.Equals("25A7:FA07", StringComparison.OrdinalIgnoreCase))
